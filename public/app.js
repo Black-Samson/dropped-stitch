@@ -17,11 +17,14 @@ function go(next) {
   [...$('steps').children].forEach((li, i) => { li.classList.toggle('on', i <= at); li.toggleAttribute('aria-current', i === at); });
 }
 
-function answer(slot, reply) {
+function answer(slot, reply, note) {
   const card = $('trio').children[slot];
   card.querySelectorAll('p').forEach((p) => p.remove());
   for (const line of reply.lines) { const p = document.createElement('p'); p.textContent = line; card.append(p); }
+  if (!note) return;
+  const small = document.createElement('p'); small.className = 'note'; small.textContent = note; card.append(small);
 }
+const source = (r) => ({ ai: 'Answered by the AI from its memory file.', memory: 'The AI is resting, so this is its memory file word for word.' })[r.by];
 const blank = [...$('trio').children].map((c) => c.querySelector('p').textContent);
 const clearAnswer = (slot) => {
   const card = $('trio').children[slot], p = document.createElement('p');
@@ -58,39 +61,62 @@ $('tell').addEventListener('submit', async (e) => {
   if (new TextEncoder().encode(text).length > CAPACITY) { $('status').textContent = 'That is too much for one sweater. Shorten an answer.'; return; }
   button.disabled = true; button.textContent = 'Knitting…'; $('status').textContent = '';
   if (innerWidth <= 900) canvas.scrollIntoView({ block: 'center' });
-  draw(picture, knit(text));
-  await brain.remember(text);
-  await knitOnScreen();
-  $('caption').textContent = 'Your words are in here.';
-  answer(0, await brain.ask());
+  try {
+    draw(picture, knit(text));
+    const reply = brain.remember(text).then(brain.ask);
+    reply.catch(() => {}); // handled below, once the knitting ends
+    await knitOnScreen();
+    const r = await reply;
+    $('caption').textContent = 'Your words are in here.';
+    answer(0, r, source(r));
+    go('wipe');
+  } catch { $('status').textContent = 'The agent isn’t answering. Wait a moment, then knit again.'; }
   button.disabled = false; button.textContent = 'Knit my sweater';
-  go('wipe');
 });
 
 $('wipe').addEventListener('click', async () => {
-  await brain.wipe();
+  const button = $('wipe');
+  button.disabled = true; button.textContent = 'Wiping…'; $('status').textContent = '';
+  try {
+    const took = await brain.wipe((msg) => { $('status').textContent = msg; });
+    const r = await brain.ask();
+    if (r.knows) throw new Error('still remembers');
+    answer(1, r, took && `Its whole computer was reset in ${(took / 1000).toFixed(1)} seconds. Your memory file is gone.`);
+    $('status').textContent = '';
+  } catch {
+    $('status').textContent = 'The wipe didn’t finish. Wait a moment, then try again.';
+    return;
+  } finally { button.disabled = false; button.textContent = 'Wipe its brain'; }
   FIELDS.forEach((id) => { $(id).value = ''; }); // nothing kept but the picture
-  answer(1, await brain.ask());
   $('caption').textContent = 'The only thing that remembers you.';
   go('remember');
 });
 
-async function readBack(source) {
+async function readBack(image) {
   $('error').hidden = true;
+  let read;
+  try { read = unravel(readPicture(image)); } catch {
+    $('error').textContent = 'It can’t read that picture. Use the whole sweater picture you saved here, without cropping it.';
+    $('error').hidden = false;
+    return;
+  }
+  const { text, repaired } = read;
+  $('show').disabled = true;
   try {
-    const { text, repaired } = unravel(readPicture(source));
-    if (source !== picture) { draw(picture, knit(text)); showPicture(); }
+    if (image !== picture) { draw(picture, knit(text)); showPicture(); }
     await brain.remember(text);
-    answer(2, await brain.ask());
+    const r = await brain.ask();
+    answer(2, r, source(r));
     $('readout').textContent = repaired
       ? `It read every word from the picture and repaired ${repaired} damaged ${repaired === 1 ? 'spot' : 'spots'} on the way.`
       : 'It read every word straight from the picture.';
     $('caption').textContent = 'Read, stitch by stitch.';
     go('done');
   } catch {
-    $('error').textContent = 'It can’t read that picture. Use the whole sweater picture you saved here, without cropping it.';
+    $('error').textContent = 'It read the sweater, but the agent isn’t answering. Wait a moment, then try again.';
     $('error').hidden = false;
   }
+  $('show').disabled = false;
 }
 $('show').addEventListener('click', () => readBack(picture));
 $('file').addEventListener('change', async (e) => {
@@ -120,7 +146,7 @@ document.querySelectorAll('[data-save]').forEach((b) => b.addEventListener('clic
   } catch { $('status').textContent = 'It wasn’t saved. Press and hold the sweater to save it instead.'; }
 }));
 
-$('again').addEventListener('click', async () => { await brain.wipe(); [0, 1, 2].forEach(clearAnswer); $('status').textContent = ''; $('caption').textContent = 'Tell it something new.'; go('knit'); $('f1').focus(); });
+$('again').addEventListener('click', () => { [0, 1, 2].forEach(clearAnswer); $('status').textContent = ''; $('caption').textContent = 'Tell it something new.'; go('knit'); $('f1').focus(); });
 
 function setLabels(on) {
   document.documentElement.classList.toggle('labels-on', on);
@@ -146,6 +172,12 @@ spell();
 draw(picture, knit(words())); showPicture();
 $('caption').textContent = 'An example, already knitted.';
 go('knit');
+
+brain.live.then((on) => {
+  if (!on) return;
+  $('stage-name').textContent = 'The wipe is a real reset';
+  $('stage-note').textContent = 'Its whole computer goes back to a clean copy. Your words also pass through an AI service when it answers you.';
+});
 
 const hot = window.claude?.hot; // keeps typed answers when a new preview is published
 hot?.snapshot?.(() => ({ f: stage === 'knit' ? FIELDS.map((id) => $(id).value) : null }));

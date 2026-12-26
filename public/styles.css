@@ -111,3 +111,5 @@ footer { background: var(--cobalt); color: #fff; padding: 30px max(20px, calc((1
   .labels-on .trio article + article { margin-top: 24px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
+
+.trio .note { margin-top: 14px; font-size: 15px; color: #ffe1e4; }

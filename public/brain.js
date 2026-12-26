@@ -1,9 +1,46 @@
-// PREVIEW BRAIN. It lives in this browser tab and has no AI in it.
-// The next step replaces this file with calls to the real Sprite:
-// ask() will go through a Sprites connector, wipe() will restore a checkpoint.
+// The page's line to the agent. On the Sprite it uses the real one. Where there
+// is no server (the design preview) it falls back to this tab's memory.
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const id = crypto.randomUUID?.() ?? '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (+c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (+c / 4)))).toString(16));
 let memory = null;
-export const isPreview = true;
-export const remember = async (text) => { memory = text; };
-export const wipe = async () => { memory = null; };
-export const ask = async () =>
-  memory ? { knows: true, lines: memory.split('\n') } : { knows: false, lines: ['Nothing. We have never met.'] };
+
+async function call(path, data) {
+  const res = await fetch(`api/${path}`, data ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) } : { cache: 'no-store' });
+  const j = await res.json();
+  if (!res.ok) throw Object.assign(new Error(j.error), j, { status: res.status });
+  return j;
+}
+// The computer may be restarting for another visitor, so try for a while.
+async function patient(path, data) {
+  for (let i = 0; ; i++) {
+    try { return await call(path, data); } catch (e) { if ((e.status && e.status < 500) || i >= 20) throw e; await wait(1000); }
+  }
+}
+export const live = call('brain').then((b) => typeof b.boot === 'string', () => false);
+
+export async function remember(text) { if (await live) await patient('remember', { id, text }); else memory = text; }
+
+export async function ask() {
+  if (await live) return patient('ask', { id });
+  return memory ? { knows: true, by: 'preview', lines: memory.split('\n') } : { knows: false, by: 'preview', lines: ['Nothing. We have never met.'] };
+}
+
+/** Wipes the agent. Returns how long the restart took, or null in the preview. */
+export async function wipe(say = () => {}) {
+  if (!(await live)) { memory = null; return null; }
+  let started;
+  for (let i = 0; !started; i++) {
+    try { started = await call('wipe', {}); } catch (e) {
+      if (e.status !== 429 || i > 8) throw e;
+      say('Its computer just restarted for someone else. Yours is next.');
+      await wait(Math.min(e.retryMs || 3000, 15000));
+    }
+  }
+  say('Restarting its computer…');
+  const t = performance.now();
+  while (performance.now() - t < 90000) {
+    await wait(500);
+    try { if ((await call('brain')).boot !== started.boot) return performance.now() - t; } catch { /* still restarting */ }
+  }
+  throw new Error('no restart');
+}
