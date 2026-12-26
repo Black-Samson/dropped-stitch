@@ -27,14 +27,16 @@
   </div>
 
   <figure data-label="2B Sweater">
-    <canvas id="sweater" width="1400" height="1000" role="img" aria-label="An ugly knitted sweater with a red-nosed reindeer"></canvas>
+    <canvas id="sweater" width="1400" height="1000" role="img" aria-label="An ugly knitted sweater"></canvas>
     <figcaption id="caption"></figcaption>
   </figure>
 
-  <div class="panel" data-label="2C Controls">
+  <div class="panel" id="panel" data-label="2C Controls">
     <ol class="steps" id="steps" aria-label="Progress">
       <li>Knit</li><li>Wipe</li><li>Remember</li>
     </ol>
+
+    <div class="said" id="said" hidden><p>What it knows about you now</p><blockquote id="words"></blockquote></div>
 
     <form id="tell" data-stage="knit">
       <h2>Tell it three things</h2>
@@ -87,7 +89,7 @@
 <section id="how" class="band how" data-label="4 How it works">
   <div data-label="4A Explanation">
     <h2>Eight yarns, one alphabet</h2>
-    <p>Each word stitch is one of eight colours. Together the colours spell out your words, a bit like a QR code you could wear.</p>
+    <p>Every sweater looks different, because your words pick its colours and picture. Each word stitch is one of eight colours. Together the colours spell out your words, a bit like a QR code you could wear.</p>
     <p>Extra repair stitches are mixed in, so a sweater with some damage still reads correctly. If too much is ruined, it says so and doesn't guess.</p>
   </div>
   <div data-label="4B Live stitches">

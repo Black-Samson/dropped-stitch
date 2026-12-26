@@ -115,3 +115,6 @@ footer { background: var(--cobalt); color: #fff; padding: 30px max(20px, calc((1
 .trio .note { margin-top: 14px; font-size: 15px; color: #ffe1e4; }
 ::placeholder { color: #75688c; opacity: 1; font-style: italic; }
 input:focus::placeholder { opacity: .45; }
+.said { background: var(--cobalt); color: #fff; margin: 0 -24px 18px; padding: 14px 24px 16px; }
+.said p { font-weight: 600; font-size: 15px; }
+blockquote { margin: 4px 0 0; font-size: 19px; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }

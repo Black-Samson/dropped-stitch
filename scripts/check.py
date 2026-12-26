@@ -12,7 +12,7 @@ PROOF = """async () => {
   const c = document.createElement('canvas'), small = document.createElement('canvas');
   for (let n = 0; n < 100; n++) {
     const text = Array.from({ length: 3 + rnd(40) }, () => bank[rnd(bank.length)]).join(' ');
-    draw(c, knit(text));
+    draw(c, knit(text), 'Call me: ' + text);
     for (let k = 0; k < modes.length; k++) {
       const [, f, type, q] = modes[k]; small.width = Math.round(1400*f); small.height = Math.round(1000*f);
       const g = small.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(c,0,0,small.width,small.height);

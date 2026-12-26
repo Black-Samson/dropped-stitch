@@ -12,12 +12,16 @@ let stage = 'knit';
 
 function go(next) {
   stage = next;
+  if (next === 'knit') $('said').hidden = true;
+  else if (innerWidth <= 900) requestAnimationFrame(() => $('panel').scrollIntoView({ block: 'end' }));
   document.querySelectorAll('[data-stage]').forEach((el) => { el.hidden = el.dataset.stage !== next; });
   const at = { knit: 0, wipe: 1, remember: 2, done: 3 }[next];
   [...$('steps').children].forEach((li, i) => { li.classList.toggle('on', i <= at); li.toggleAttribute('aria-current', i === at); });
 }
 
 function answer(slot, reply, note) {
+  $('said').hidden = false;
+  $('words').textContent = reply.lines.join('\n');
   const card = $('trio').children[slot];
   card.querySelectorAll('p').forEach((p) => p.remove());
   for (const line of reply.lines) { const p = document.createElement('p'); p.textContent = line; card.append(p); }
@@ -63,12 +67,12 @@ $('tell').addEventListener('submit', async (e) => {
   button.disabled = true; button.textContent = 'Knitting…'; $('status').textContent = '';
   if (innerWidth <= 900) canvas.scrollIntoView({ block: 'center' });
   try {
-    draw(picture, knit(text));
+    draw(picture, knit(text), text);
     const reply = brain.remember(text).then(brain.ask);
     reply.catch(() => {}); // handled below, once the knitting ends
     await knitOnScreen();
     const r = await reply;
-    $('caption').textContent = 'Your words are in here.';
+    $('caption').textContent = 'Your words chose these colours, and they’re hidden in the stitches.';
     answer(0, r, source(r));
     go('wipe');
   } catch { $('status').textContent = 'The agent isn’t answering. Wait a moment, then knit again.'; }
@@ -106,7 +110,7 @@ async function readBack(image) {
   const { text, repaired } = read;
   $('show').disabled = true;
   try {
-    if (image !== picture) { draw(picture, knit(text)); showPicture(); }
+    if (image !== picture) { draw(picture, knit(text), text); showPicture(); }
     await brain.remember(text);
     const r = await brain.ask();
     answer(2, r, source(r));
@@ -171,7 +175,7 @@ $('word').addEventListener('input', spell);
 spell();
 
 // first view: a finished example, so the page never opens empty
-draw(picture, knit(words(EXAMPLE))); showPicture();
+draw(picture, knit(words(EXAMPLE)), words(EXAMPLE)); showPicture();
 $('caption').textContent = 'An example, already knitted.';
 go('knit');
 

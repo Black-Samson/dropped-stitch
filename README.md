@@ -52,6 +52,7 @@ npm run proof     # the table above, needs Python, Playwright and Chrome
 
 - `public/codec.js`: words to yarn colours and back, with Reed-Solomon repair
 - `public/sweater.js`: draws the sweater and reads a picture of one
+- `public/style-of.js`: picks each sweater's colours, picture and name from the words
 - `public/brain.js`: connects the page to the agent, or runs the preview
 - `server/`: the agent, its wipe and its AI connection
 - `test/`, `scripts/`: tests and the proof run
