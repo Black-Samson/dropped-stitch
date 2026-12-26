@@ -39,13 +39,14 @@
     <form id="tell" data-stage="knit">
       <h2>Tell it three things</h2>
       <label for="f1">What should it call you?</label>
-      <input id="f1" maxlength="60" autocomplete="off" value="Ada">
+      <input id="f1" maxlength="60" autocomplete="off" placeholder="Ada">
       <label for="f2">What do you love?</label>
-      <input id="f2" maxlength="140" autocomplete="off" value="Night trains and very hot soup">
+      <input id="f2" maxlength="140" autocomplete="off" placeholder="Night trains and very hot soup">
       <label for="f3">What should it never forget?</label>
-      <input id="f3" maxlength="140" autocomplete="off" value="I hate surprise parties">
+      <input id="f3" maxlength="140" autocomplete="off" placeholder="I hate surprise parties">
       <button class="go" type="submit">Knit my sweater</button>
-      <p class="hint">These are example answers. Swap in your own, but leave out secrets.</p>
+      <button class="plain" id="example" type="button">Use the example answers</button>
+      <p class="hint">Leave out passwords and other secrets.</p>
     </form>
 
     <div data-stage="wipe" hidden>
@@ -107,7 +108,7 @@
 </main>
 
 <footer data-label="6 Footer">
-  <p>Dropped Stitch, by Odefunso Samson. Made for Fly.io Hack-mas 2026.</p>
+  <p>Dropped Stitch, by Black-Samson. Made for Fly.io Hack-mas 2026.</p>
 </footer>
 
 <script type="module" src="app.js"></script>

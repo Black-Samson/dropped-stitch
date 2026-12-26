@@ -52,7 +52,8 @@ function knitOnScreen() {
   });
 }
 
-const words = () => FIELDS.map((id, i) => [PREFIX[i], $(id).value.trim()]).filter(([, v]) => v).map((p) => p.join('')).join('\n');
+const EXAMPLE = FIELDS.map((id) => $(id).placeholder);
+const words = (list = FIELDS.map((id) => $(id).value)) => list.map((v, i) => [PREFIX[i], v.trim()]).filter(([, v]) => v).map((p) => p.join('')).join('\n');
 
 $('tell').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -73,6 +74,8 @@ $('tell').addEventListener('submit', async (e) => {
   } catch { $('status').textContent = 'The agent isn’t answering. Wait a moment, then knit again.'; }
   button.disabled = false; button.textContent = 'Knit my sweater';
 });
+
+$('example').addEventListener('click', () => { FIELDS.forEach((id, i) => { $(id).value = EXAMPLE[i]; }); $('tell').requestSubmit(); });
 
 $('wipe').addEventListener('click', async () => {
   const button = $('wipe');
@@ -168,7 +171,7 @@ $('word').addEventListener('input', spell);
 spell();
 
 // first view: a finished example, so the page never opens empty
-draw(picture, knit(words())); showPicture();
+draw(picture, knit(words(EXAMPLE))); showPicture();
 $('caption').textContent = 'An example, already knitted.';
 go('knit');
 
