@@ -11,10 +11,20 @@ Built for [Fly.io Hack-mas 2026](https://fly.io/hackmas).
 | Words to stitches and back | Working, tested |
 | Reading a saved or resized sweater picture | Working, tested |
 | Website | First version |
-| Real wipe on a Fly.io Sprite | Not started |
-| AI through a Sprites connector | Not started |
+| Real wipe on a Fly.io Sprite | Written, tested against a stand-in, not yet run on a Sprite |
+| AI through a Sprites connector | Written, tested against a stand-in, not yet run on a Sprite |
 
-Until the last two are done, `public/brain.js` is a stand-in that runs in the browser tab and has no AI.
+Opened without the server, the page falls back to a preview that has no AI and keeps memory in the browser tab.
+
+## How the wipe works
+
+1. Memory is one small file per visitor on the Sprite's disk.
+2. A wipe restores the Sprite to its `clean-brain` checkpoint, saved before anyone visited. The computer restarts without the file.
+3. The visitor still holds the sweater picture. The page reads the words out of it and hands them back.
+
+The AI is reached through a Sprites connector, so its key never enters the Sprite. If the AI is busy, the agent reads out its memory file and says so.
+
+Known limits: a wipe resets the Sprite for everyone, so wipes take turns. Fly may keep automatic checkpoints for a while, so this is a reset, not certified data deletion.
 
 ## Measured result
 
@@ -33,8 +43,8 @@ Cropped pictures and photos of a screen are not supported.
 ## Run it
 
 ```
-python3 -m http.server 8080 -d public
-npm test          # stitch tests, needs Node 20 or later
+npm start         # opens on port 8080
+npm test          # stitch and agent tests, needs Node 20 or later
 npm run proof     # the table above, needs Python, Playwright and Chrome
 ```
 
@@ -42,7 +52,8 @@ npm run proof     # the table above, needs Python, Playwright and Chrome
 
 - `public/codec.js`: words to yarn colours and back, with Reed-Solomon repair
 - `public/sweater.js`: draws the sweater and reads a picture of one
-- `public/brain.js`: the agent's memory (stand-in for now)
+- `public/brain.js`: connects the page to the agent, or runs the preview
+- `server/`: the agent, its wipe and its AI connection
 - `test/`, `scripts/`: tests and the proof run
 
 Fonts: Chango and Figtree, both under the SIL Open Font License.
