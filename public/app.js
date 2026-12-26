@@ -154,7 +154,6 @@ function setLabels(on) {
   $('labels').textContent = on ? 'Hide labels' : 'Show labels';
 }
 $('labels').addEventListener('click', () => setLabels(!document.documentElement.classList.contains('labels-on')));
-setLabels(true);
 
 function spell() {
   $('swatch').replaceChildren(...[...$('word').value].map((ch) => {
@@ -174,7 +173,8 @@ $('caption').textContent = 'An example, already knitted.';
 go('knit');
 
 brain.live.then((on) => {
-  if (!on) return;
+  // Section labels are for design feedback, so only the preview ever shows them.
+  if (!on) { $('labels').hidden = false; setLabels(true); return; }
   $('stage-name').textContent = 'The wipe is a real reset';
   $('stage-note').textContent = 'Its whole computer goes back to a clean copy. Your words also pass through an AI service when it answers you.';
 });
