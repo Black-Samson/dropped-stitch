@@ -4,6 +4,6 @@
   "description": "An AI agent whose only memory is an ugly sweater.",
   "type": "module",
   "private": true,
-  "scripts": { "test": "node --test", "proof": "python3 scripts/check.py --proof" },
+  "scripts": { "start": "node server/index.js", "test": "node --test", "proof": "python3 scripts/check.py --proof" },
   "engines": { "node": ">=20" }
 }
