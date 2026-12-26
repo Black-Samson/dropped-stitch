@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dropped Stitch</title>
+<meta name="claude:search" content="Dropped Stitch is a playful website where you tell an agent three things about yourself and it knits the words into a loud, ugly Christmas sweater. You then wipe its memory and hand back the sweater picture so it can read you out of the stitches. Bright yellow, red and cobalt knitwear look with numbered section labels. Also known as a picture-encoded memory demo.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preload" href="fonts/chango.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header data-label="1 Header">
+  <a class="logo" href="#try">Dropped Stitch</a>
+  <nav>
+    <a href="#how">How it works</a>
+    <a href="#honest">Good to know</a>
+    <button id="labels" type="button" aria-pressed="true">Hide labels</button>
+  </nav>
+</header>
+
+<main>
+<section id="try" class="band hero" data-label="2 Try it">
+  <div class="intro" data-label="2A Headline">
+    <h1>Its only memory is this ugly sweater</h1>
+    <p>Tell it about yourself and it knits every word into the stitches. Wipe its brain, hand the sweater back, and it knows you again.</p>
+  </div>
+
+  <figure data-label="2B Sweater">
+    <canvas id="sweater" width="1400" height="1000" role="img" aria-label="An ugly knitted sweater with a red-nosed reindeer"></canvas>
+    <figcaption id="caption"></figcaption>
+  </figure>
+
+  <div class="panel" data-label="2C Controls">
+    <ol class="steps" id="steps" aria-label="Progress">
+      <li>Knit</li><li>Wipe</li><li>Remember</li>
+    </ol>
+
+    <form id="tell" data-stage="knit">
+      <h2>Tell it three things</h2>
+      <label for="f1">What should it call you?</label>
+      <input id="f1" maxlength="60" autocomplete="off" value="Ada">
+      <label for="f2">What do you love?</label>
+      <input id="f2" maxlength="140" autocomplete="off" value="Night trains and very hot soup">
+      <label for="f3">What should it never forget?</label>
+      <input id="f3" maxlength="140" autocomplete="off" value="I hate surprise parties">
+      <button class="go" type="submit">Knit my sweater</button>
+      <p class="hint">These are example answers. Swap in your own, but leave out secrets.</p>
+    </form>
+
+    <div data-stage="wipe" hidden>
+      <h2>Now make it forget you</h2>
+      <p>Your words are in the stitches. Wipe its brain and the sweater is all that's left.</p>
+      <button class="go" id="wipe" type="button">Wipe its brain</button>
+      <button class="plain" data-save type="button">Save the sweater picture</button>
+    </div>
+
+    <div data-stage="remember" hidden>
+      <h2>It has no idea who you are</h2>
+      <p>Hand back the sweater and it will read you out of the stitches.</p>
+      <button class="go" id="show" type="button">Show it the sweater</button>
+      <label class="plain file" for="file">Use a saved picture</label>
+      <input id="file" type="file" accept="image/*">
+      <p class="error" id="error" role="alert" hidden></p>
+    </div>
+
+    <div data-stage="done" hidden>
+      <h2>It knows you again</h2>
+      <p id="readout"></p>
+      <button class="go" data-save type="button">Save the sweater picture</button>
+      <button class="plain" id="again" type="button">Start over</button>
+    </div>
+    <p class="status" id="status" role="status"></p>
+  </div>
+</section>
+
+<section class="band answers" data-label="3 Three answers">
+  <h2>We ask it the same thing three times: “What do you know about me?”</h2>
+  <div class="trio" id="trio">
+    <article data-label="3A Before the wipe"><h3>Before the wipe</h3><p class="wait">Knit a sweater to get its first answer.</p></article>
+    <article data-label="3B After the wipe"><h3>After the wipe</h3><p class="wait">Wipe its brain to see what's left.</p></article>
+    <article data-label="3C After the sweater"><h3>After seeing the sweater</h3><p class="wait">Show it the sweater to bring you back.</p></article>
+  </div>
+</section>
+
+<section id="how" class="band how" data-label="4 How it works">
+  <div data-label="4A Explanation">
+    <h2>Eight yarns, one alphabet</h2>
+    <p>Each word stitch is one of eight colours. Together the colours spell out your words, a bit like a QR code you could wear.</p>
+    <p>Extra repair stitches are mixed in, so a sweater with some damage still reads correctly. If too much is ruined, it says so and doesn't guess.</p>
+  </div>
+  <div data-label="4B Live stitches">
+    <p class="spell"><label for="word">Type a word to see its stitches</label><input id="word" maxlength="14" autocomplete="off" value="hello"></p>
+    <div id="swatch" class="swatch" aria-hidden="true"></div>
+    <p class="hint">A simplified view. The real sweater also scrambles the colours and adds repairs.</p>
+  </div>
+</section>
+
+<section id="honest" class="band honest" data-label="5 Good to know">
+  <h2>Good to know before you wear it</h2>
+  <dl>
+    <div data-label="5A Not a secret"><dt>It isn't a secret code</dt><dd>Anyone with the picture can read it on this site. Leave out passwords and private details.</dd></div>
+    <div data-label="5B Keep it whole"><dt>Keep the picture whole</dt><dd>Making it smaller is fine. Cropping it cuts off part of its memory.</dd></div>
+    <div data-label="5C Preview note"><dt>This is an early preview</dt><dd>The knitting and reading are real. The AI isn't connected yet, and the wipe only clears this browser tab.</dd></div>
+  </dl>
+</section>
+</main>
+
+<footer data-label="6 Footer">
+  <p>Dropped Stitch, by Odefunso Samson. Made for Fly.io Hack-mas 2026.</p>
+</footer>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
