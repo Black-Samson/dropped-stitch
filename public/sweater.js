@@ -1,5 +1,6 @@
 // Draws the sweater picture and reads stitches back out of a picture.
-import { YARN, COLS, ROWS, CELLS, isGap, motif, nearestYarn } from './codec.js';
+import { YARN, COLS, ROWS, CELLS, isGap, nearestYarn } from './codec.js';
+import { styleOf } from './style-of.js';
 
 export const W = 1400, H = 1000;
 const X = 316, Y = 120, SW = 12, SH = 11; // where the body starts, and one stitch's size
@@ -34,42 +35,43 @@ function pom(g, x, y, r, yarn) {
   }
 }
 
-function sleeve(g, side) {
+function sleeve(g, side, look) {
   g.save();
   g.translate(side < 0 ? X + 66 : X + COLS * SW - 66, Y + 14);
   g.scale(side, 1); g.rotate(-0.26);
   const n = 15, rows = 66;
   for (let r = 0; r < rows; r++) for (let c = 0; c < n; c++) {
     const k = r % 16;
-    const yarn = k < 5 ? 5 : k < 6 ? 3 : k < 12 ? ((c + k) % 4 === 0 ? 1 : 4) : k < 13 ? 3 : ((c >> 1) + k) % 2 ? 0 : 6;
+    const yarn = k < 5 ? look.sleeve : k < 6 ? 3 : k < 12 ? ((c + k) % 4 === 0 ? look.light : look.dark) : k < 13 ? 3 : ((c >> 1) + k) % 2 ? look.band : look.ink;
     stitch(g, c * SW, r * SH, yarn);
   }
-  rib(g, 4, rows * SH, n * SW - 8, 48, 0, 1);
-  for (let i = 0; i < 4; i++) pom(g, n * SW * 0.5, 30 + i * 176, 17, i % 2 ? 1 : 2);
+  rib(g, 4, rows * SH, n * SW - 8, 48, look.band, look.ink);
+  for (let i = 0; i < 4; i++) pom(g, n * SW * 0.5, 30 + i * 176, 17, i % 2 ? look.light : look.dark);
   g.restore();
 }
 
-/** Draw a finished sweater. `stitches` is what knit() returns. */
-export function draw(canvas, stitches) {
+/** Draw a finished sweater. `stitches` is what knit(text) returns. */
+export function draw(canvas, stitches, text) {
+  const look = styleOf(text);
   canvas.width = W; canvas.height = H;
   const g = canvas.getContext('2d', { willReadFrequently: true });
   g.fillStyle = PAPER; g.fillRect(0, 0, W, H);
-  sleeve(g, -1); sleeve(g, 1);
+  sleeve(g, -1, look); sleeve(g, 1, look);
   // the inside of the back, seen through the neckline
   g.fillStyle = shade(YARN[0], 0.42); g.beginPath(); g.ellipse(X + 32 * SW, Y + 6, 9.6 * SW, 34, 0, 0, 7); g.fill();
   const yarnAt = new Map(CELLS.map(([c, r], i) => [r * COLS + c, stitches[i]]));
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-    if (!isGap(c, r)) stitch(g, X + c * SW, Y + r * SH, yarnAt.get(r * COLS + c) ?? motif(c, r));
+    if (!isGap(c, r)) stitch(g, X + c * SW, Y + r * SH, yarnAt.get(r * COLS + c) ?? look.yarnAt(c, r));
   }
   // collar, sitting inside the neckline so it covers no word stitches
   g.lineWidth = 17; g.lineCap = 'butt';
   for (let i = 0; i < 22; i++) {
-    g.strokeStyle = shade(YARN[i % 2 ? 0 : 1], 1);
+    g.strokeStyle = shade(YARN[i % 2 ? look.band : look.ink], 1);
     g.beginPath(); g.ellipse(X + 32 * SW, Y - 6, 8.2 * SW, 6.2 * SH, 0, (i / 22) * Math.PI, ((i + 0.86) / 22) * Math.PI); g.stroke();
   }
-  rib(g, X + 8, Y + ROWS * SH, COLS * SW - 16, 50, 0, 2);
-  pom(g, X + 32 * SW, Y + 48.6 * SH, 30, 0); // the nose
-  for (let i = 0; i < 8; i++) pom(g, X + (4 + i * 8) * SW, Y + 61.6 * SH, 9, i % 2 ? 1 : 5);
+  rib(g, X + 8, Y + ROWS * SH, COLS * SW - 16, 50, look.band, look.ink);
+  if (look.picture === 'reindeer') pom(g, X + 32 * SW, Y + 48.6 * SH, 30, 0); // the nose
+  for (let i = 0; i < 8; i++) pom(g, X + (4 + i * 8) * SW, Y + 61.6 * SH, 9, i % 2 ? look.light : look.sleeve);
 }
 
 /** Read stitches from any whole sweater picture, even resized or compressed. */

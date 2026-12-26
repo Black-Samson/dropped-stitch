@@ -87,22 +87,11 @@ export const isGap = (col, row) => {
   return Math.abs(x) <= 1 && row < NECK.depth * Math.sqrt(1 - x * x);
 };
 
-// Decorative stitches. They carry no words, so they are skipped when reading.
-const DEER = [
-  'b..b..........b..b', 'b..b..........b..b', 'bb.b.b......b.b.bb', '.bbb.b......b.bbb.',
-  '...bbb......bbb...', '.....bb....bb.....', '.p...bbbbbbbb...p.', '.ppbbbbbbbbbbbbpp.',
-  '..pbbbwwbbwwbbbp..', '....bbwkbbkwbb....', '....bbwkbbkwbb....', '.....bbbbbbbb.....',
-  '.....bwwrrwwb.....', '.....wwrrrrww.....', '.....wwwrrwww.....', '......wwwwww......',
-];
-const INK = { r: 0, y: 1, g: 2, w: 3, k: 4, p: 5, '.': 6, b: 7 };
-export const motif = (c, r) => {
-  if (r >= 12 && r < 18) { const z = Math.abs((c % 8) - 4) + 12; return r === z ? 0 : r === z + 1 ? 3 : 2; }
-  if (r >= 60 && r < 67) { const k = r - 60, x = Math.abs((c % 8) - 3.5); return k < 6 && x < 0.6 + k * 0.6 ? 2 : k === 6 ? 0 : 3; }
-  if (r >= 22 && r < 54 && c >= 14 && c < 50) return INK[DEER[(r - 22) >> 1][(c - 14) >> 1]];
-  return -1;
-};
+// Decorative stitches: the name band, the big picture and the tree band.
+// They carry no words, so they can look different on every sweater.
+export const isDecor = (c, r) => (r >= 11 && r < 20) || (r >= 60 && r < 67) || (r >= 22 && r < 54 && c >= 14 && c < 50);
 export const CELLS = [];
-for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (!isGap(c, r) && motif(c, r) < 0) CELLS.push([c, r]);
+for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (!isGap(c, r) && !isDecor(c, r)) CELLS.push([c, r]);
 const TOTAL = Math.floor((CELLS.length * 3) / 8);
 const BLOCK = Math.min(255, Math.floor(TOTAL / BLOCKS));
 const DATA = (BLOCK - REPAIR) * BLOCKS;
