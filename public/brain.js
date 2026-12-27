@@ -25,6 +25,11 @@ export async function ask() {
   return memory ? { knows: true, by: 'preview', lines: memory.split('\n') } : { knows: false, by: 'preview', lines: ['Nothing. We have never met.'] };
 }
 
+export async function chat(question) {
+  if (await live) return (await patient('chat', { id, question })).text;
+  return 'There is no AI in this design preview. On the live site I would answer that from your sweater.';
+}
+
 /** Wipes the agent. Returns how long the restart took, or null in the preview. */
 export async function wipe(say = () => {}) {
   if (!(await live)) { memory = null; return null; }

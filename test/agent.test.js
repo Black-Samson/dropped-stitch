@@ -44,6 +44,11 @@ test('remember, wipe, forget, remember again', async (t) => {
   assert.equal((await post('remember', { id, text: 'Call me: Ada\nI love: soup' })).status, 200);
   const a = await post('ask', { id });
   assert.equal(a.by, 'ai'); assert.match(seen.url, /gemini-3\.5-flash-lite:generateContent/); assert.match(seen.body, /I love: soup/); assert.equal(seen.headers.authorization, undefined);
+  assert.equal(a.disk.bytes, 25);
+  const c = await post('chat', { id, question: 'Plan my evening' });
+  assert.equal(c.by, 'ai'); assert.match(seen.body, /I love: soup/); assert.match(seen.body, /Plan my evening/);
+  assert.equal((await post('chat', { id: randomUUID(), question: 'hi' })).by, 'no memory');
+  assert.equal((await post('chat', { id, question: 'x'.repeat(201) })).status, 400);
   assert.equal((await post('ask', { id: randomUUID() })).knows, false, 'visitors cannot see each other');
 
   await wait(350);

@@ -3,11 +3,11 @@
 // to its "clean-brain" checkpoint, which restarts this program too.
 import http from 'node:http';
 import { randomUUID } from 'node:crypto';
-import { readFile, writeFile, mkdir, access } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, access, stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { wipeComputer } from './sprite.js';
-import { think } from './ai.js';
+import { introduce, reply } from './ai.js';
 
 const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
 const MEMORY = process.env.MEMORY_DIR || fileURLToPath(new URL('../memory/', import.meta.url));
@@ -39,7 +39,7 @@ function mayAsk(ip) {
   const now = Date.now(), list = (recent.get(ip) || []).filter((t) => now - t < 60000);
   if (recent.size > 5000) recent.clear();
   recent.set(ip, list);
-  if (list.length >= 8) return false;
+  if (list.length >= 12) return false;
   list.push(now); return true;
 }
 
@@ -53,11 +53,21 @@ const routes = {
     return { saved: true };
   },
   'POST /api/ask': async ({ id }, ip) => {
-    const memory = await readFile(fileFor(id), 'utf8').catch(() => null);
+    const file = fileFor(id), memory = await readFile(file, 'utf8').catch(() => null);
+    // What is really on the disk for this visitor, and how long the computer has been up.
+    const disk = memory === null ? null : { file: `${id.slice(0, 8)}….txt`, bytes: (await stat(file)).size };
+    const facts = { disk, awakeMs: Date.now() - BOOTED };
     // With no memory file there is nothing to send to the AI, so we don't.
-    if (memory === null) return { knows: false, by: 'no memory', lines: ['Nothing. We have never met.'] };
-    const said = mayAsk(ip) ? await think(memory) : null;
-    return said ? { knows: true, by: 'ai', lines: [said] } : { knows: true, by: 'memory', lines: memory.split('\n') };
+    if (memory === null) return { ...facts, knows: false, by: 'no memory', lines: ['Nothing. We have never met.'] };
+    const said = mayAsk(ip) ? await introduce(memory) : null;
+    return said ? { ...facts, knows: true, by: 'ai', lines: [said] } : { ...facts, knows: true, by: 'memory', lines: memory.split('\n') };
+  },
+  'POST /api/chat': async ({ id, question }, ip) => {
+    const memory = await readFile(fileFor(id), 'utf8').catch(() => null);
+    if (typeof question !== 'string' || !question.trim() || question.length > 200) throw fail(400, 'Bad question');
+    if (memory === null) return { by: 'no memory', text: 'I don’t know you. Show me your sweater first.' };
+    const text = mayAsk(ip) ? await reply(memory, question.trim()) : null;
+    return text ? { by: 'ai', text } : { by: 'memory', text: 'My AI is resting, so I can’t answer that right now. Try again in a minute.' };
   },
   'POST /api/wipe': async () => {
     const wait = REST - (Date.now() - BOOTED);
