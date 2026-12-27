@@ -4,8 +4,10 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const id = crypto.randomUUID?.() ?? '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (+c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (+c / 4)))).toString(16));
 let memory = null;
 
-async function call(path, data) {
-  const res = await fetch(`api/${path}`, data ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) } : { cache: 'no-store' });
+// Every request has a time limit: a reset can leave one waiting on a dead line.
+async function call(path, data, limit = 20000) {
+  const signal = AbortSignal.timeout(limit);
+  const res = await fetch(`api/${path}`, data ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data), signal } : { cache: 'no-store', signal });
   const j = await res.json();
   if (!res.ok) throw Object.assign(new Error(j.error), j, { status: res.status });
   return j;
@@ -34,8 +36,10 @@ export async function chat(question) {
 export async function wipe(say = () => {}) {
   if (!(await live)) { memory = null; return null; }
   const before = (await patient('brain')).boot;
+  let t;
   for (let i = 0; ; i++) {
-    try { await call('wipe', {}); break; } catch (e) {
+    t = performance.now();
+    try { await call('wipe', {}, 4000); break; } catch (e) {
       if (e.ours && e.status === 429 && i <= 8) {
         say('Its computer just restarted for someone else. Yours is next.');
         await wait(Math.min(e.retryMs || 3000, 15000));
@@ -44,12 +48,12 @@ export async function wipe(say = () => {}) {
     }
   }
   say('Restarting its computer…');
-  const t = performance.now();
   while (performance.now() - t < 90000) {
     await wait(500);
-    const now = await call('brain').catch(() => ({})); // no answer while it restarts
+    const now = await call('brain', null, 1500).catch(() => ({})); // no answer while it restarts
     if (now.wipeRefused) throw new Error('wipe refused');
-    if (now.boot && now.boot !== before) return performance.now() - t;
+    // The agent says how long it has been back, so our own waiting isn't counted.
+    if (now.boot && now.boot !== before) return Math.max(100, performance.now() - t - now.awakeMs);
   }
   throw new Error('no restart');
 }
