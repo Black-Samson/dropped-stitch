@@ -2,7 +2,9 @@
 
 An agent whose only memory is an ugly sweater. Tell it about yourself and it knits your words into the stitches. Wipe its brain, hand the sweater back, and it knows you again.
 
-Built for [Fly.io Hack-mas 2026](https://fly.io/hackmas).
+**Try it:** https://dropped-stitch-b64eg.sprites.app
+
+Built for [Fly.io Hack-mas 2026](https://fly.io/hackmas) by Black-Samson, with an AI coding assistant.
 
 ## What you can do
 
@@ -25,7 +27,9 @@ The AI is reached through a Sprites connector, so its key never enters the Sprit
 
 Known limits: a wipe resets the Sprite for everyone, so wipes take turns. Fly may keep automatic checkpoints for a while, so this is a reset, not certified data deletion.
 
-## Measured result
+## Measured results
+
+On the live site on 27 December 2026, one wipe reset the whole Sprite in 3.4 seconds. The page shows the time for every wipe.
 
 100 different texts were knitted, saved in five ways and read back in Chrome.
 
