@@ -181,9 +181,10 @@ go('knit');
 
 brain.live.then((on) => {
   // Section labels are for design feedback, so only the preview ever shows them.
-  if (!on) { $('labels').hidden = false; setLabels(true); return; }
-  $('stage-name').textContent = 'The wipe is a real reset';
-  $('stage-note').textContent = 'Its whole computer goes back to a clean copy. Your words also pass through an AI service when it answers you.';
+  if (on) return;
+  $('labels').hidden = false; setLabels(true);
+  $('stage-name').textContent = 'This is the design preview';
+  $('stage-note').textContent = 'The knitting and reading are real. There is no AI here, and the wipe only clears this browser tab.';
 });
 
 const hot = window.claude?.hot; // keeps typed answers when a new preview is published

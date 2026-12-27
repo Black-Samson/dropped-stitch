@@ -15,7 +15,7 @@ const PORT = Number(process.env.PORT || 8080);
 const REST = Number(process.env.WIPE_REST_MS || 12000); // gap between wipes
 const BOOT = randomUUID(), BOOTED = Date.now();
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2' };
-let wiping = false;
+let wiping = false, refused = false;
 
 const send = (res, code, body) => {
   res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' });
@@ -44,7 +44,7 @@ function mayAsk(ip) {
 }
 
 const routes = {
-  'GET /api/brain': async () => ({ boot: BOOT, awakeMs: Date.now() - BOOTED }),
+  'GET /api/brain': async () => ({ boot: BOOT, awakeMs: Date.now() - BOOTED, wipeRefused: refused }),
   'POST /api/remember': async ({ id, text }) => {
     const file = fileFor(id);
     if (typeof text !== 'string' || !text.trim() || Buffer.byteLength(text) > 700) throw fail(400, 'Bad text');
@@ -63,8 +63,8 @@ const routes = {
     const wait = REST - (Date.now() - BOOTED);
     if (wiping) throw fail(429, 'A wipe is already running', { retryMs: 3000 });
     if (wait > 0) throw fail(429, 'It just woke up', { retryMs: wait });
-    wiping = true;
-    try { await wipeComputer(); } catch (e) { wiping = false; console.error('wipe failed:', e.message); throw fail(503, 'The wipe did not start', { refused: true }); }
+    wiping = true; refused = false;
+    try { await wipeComputer((why) => { wiping = false; refused = true; console.error('wipe refused:', why); }); } catch (e) { wiping = false; console.error('wipe failed:', e.message); throw fail(503, 'The wipe did not start', { refused: true }); }
     setTimeout(() => { wiping = false; }, 60000).unref(); // if the restart never came
     return { started: true, boot: BOOT };
   },
@@ -89,6 +89,6 @@ http.createServer(async (req, res) => {
   } catch (e) {
     const code = Number.isInteger(e.code) ? e.code : 500;
     if (code === 500) console.error(e);
-    send(res, code, { error: code === 500 ? 'Something broke' : e.message, ...e.extra });
+    send(res, code, { error: code === 500 ? 'Something broke' : e.message, ours: true, ...e.extra });
   }
 }).listen(PORT, () => console.log(`Dropped Stitch is awake on port ${PORT}`));

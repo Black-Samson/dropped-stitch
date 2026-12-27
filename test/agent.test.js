@@ -17,7 +17,7 @@ const brain = async () => { for (let i = 0; i < 80; i++) { try { return await (a
 
 test('remember, wipe, forget, remember again', async (t) => {
   const dir = await mkdtemp(path.join(tmpdir(), 'ds-')), memory = path.join(dir, 'memory');
-  await writeFile(path.join(dir, 'sprite-env'), `#!/bin/sh\necho "$@" > ${dir}/called\n(sleep 0.3; rm -rf ${memory}; kill $(cat ${dir}/pid)) >/dev/null 2>&1 &\n`);
+  await writeFile(path.join(dir, 'sprite-env'), `#!/bin/sh\necho "$@" > ${dir}/called\n(sleep 0.3; rm -rf ${memory}; kill $(cat ${dir}/pid)) >/dev/null 2>&1 &\necho internal_error >&2; exit 1\n`);
   await chmod(path.join(dir, 'sprite-env'), 0o755);
   await writeFile(path.join(dir, 'clean-id'), 'clean-1\n');
   let aiUp = true, seen = null;
@@ -32,7 +32,7 @@ test('remember, wipe, forget, remember again', async (t) => {
   await listen(gate, 18081);
   let child, over = false;
   const start = () => {
-    child = spawn(process.execPath, ['server/index.js'], { env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, PORT, MEMORY_DIR: memory, CLEAN_ID_FILE: path.join(dir, 'clean-id'), GATEWAY_LIST: 'http://127.0.0.1:18081/list', WIPE_REST_MS: 300 }, stdio: 'ignore' });
+    child = spawn(process.execPath, ['server/index.js'], { env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, PORT, MEMORY_DIR: memory, CLEAN_ID_FILE: path.join(dir, 'clean-id'), GATEWAY_LIST: 'http://127.0.0.1:18081/list', WIPE_REST_MS: 300, WIPE_PATIENCE_MS: 1000 }, stdio: 'ignore' });
     writeFile(path.join(dir, 'pid'), String(child.pid));
     child.on('exit', () => { if (!over) start(); });
   };
@@ -52,6 +52,14 @@ test('remember, wipe, forget, remember again', async (t) => {
   assert.equal((await readFile(path.join(dir, 'called'), 'utf8')).trim(), 'checkpoint restore clean-1');
   assert.equal((await post('ask', { id })).knows, false);
   assert.deepEqual(await readdir(memory).catch(() => []), []);
+
+  // a reset that truly never happens must be reported
+  await writeFile(path.join(dir, 'sprite-env'), '#!/bin/sh\necho nope >&2; exit 1\n');
+  await wait(350);
+  assert.equal((await post('wipe', {})).started, true);
+  assert.equal((await brain()).wipeRefused, false);
+  await wait(1300);
+  assert.equal((await brain()).wipeRefused, true);
 
   aiUp = false; // a busy AI must not break the demo
   await post('remember', { id, text: 'Call me: Ada' });

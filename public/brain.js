@@ -13,7 +13,7 @@ async function call(path, data) {
 // The computer may be restarting for another visitor, so try for a while.
 async function patient(path, data) {
   for (let i = 0; ; i++) {
-    try { return await call(path, data); } catch (e) { if ((e.status && e.status < 500) || i >= 20) throw e; await wait(1000); }
+    try { return await call(path, data); } catch (e) { if ((e.ours && e.status < 500) || i >= 20) throw e; await wait(1000); }
   }
 }
 export const live = call('brain').then((b) => typeof b.boot === 'string', () => false);
@@ -31,7 +31,7 @@ export async function wipe(say = () => {}) {
   const before = (await patient('brain')).boot;
   for (let i = 0; ; i++) {
     try { await call('wipe', {}); break; } catch (e) {
-      if (e.status === 429 && i <= 8) {
+      if (e.ours && e.status === 429 && i <= 8) {
         say('Its computer just restarted for someone else. Yours is next.');
         await wait(Math.min(e.retryMs || 3000, 15000));
       } else if (e.refused) throw e;
@@ -42,7 +42,9 @@ export async function wipe(say = () => {}) {
   const t = performance.now();
   while (performance.now() - t < 90000) {
     await wait(500);
-    try { if ((await call('brain')).boot !== before) return performance.now() - t; } catch { /* still restarting */ }
+    const now = await call('brain').catch(() => ({})); // no answer while it restarts
+    if (now.wipeRefused) throw new Error('wipe refused');
+    if (now.boot && now.boot !== before) return performance.now() - t;
   }
   throw new Error('no restart');
 }

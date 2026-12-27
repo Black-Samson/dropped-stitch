@@ -7,7 +7,12 @@ import { fileURLToPath } from 'node:url';
 
 const ID_FILE = process.env.CLEAN_ID_FILE || fileURLToPath(new URL('../clean-id', import.meta.url));
 
-export async function wipeComputer() {
+/**
+ * Starts the reset. The reset kills this program and can also cut off its own
+ * command, so an error from the command proves nothing. If we are still alive
+ * a while after one, the reset really was refused, and onRefused is called.
+ */
+export async function wipeComputer(onRefused, patience = Number(process.env.WIPE_PATIENCE_MS || 15000)) {
   const id = (await readFile(ID_FILE, 'utf8').catch(() => '')).trim();
   if (!/^[a-z0-9][a-z0-9-]*$/.test(id)) throw new Error('no clean copy has been saved yet');
   await new Promise((ok, no) => {
@@ -15,8 +20,7 @@ export async function wipeComputer() {
     let said = '';
     child.stderr.on('data', (d) => { said += d; });
     child.on('error', no);
-    child.on('exit', (code) => (code ? no(new Error(`restore refused: ${said.trim().slice(0, 300)}`)) : ok()));
-    // The command can outlive this program, so no quick refusal means it began.
-    setTimeout(ok, 4000).unref();
+    child.on('spawn', ok);
+    child.on('exit', (code) => { if (code) setTimeout(() => onRefused(said.trim().slice(0, 300)), patience); });
   });
 }
