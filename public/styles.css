@@ -94,6 +94,7 @@ dt { font-weight: 800; font-size: 19px; }
 dd { margin: 8px 0 0; }
 footer { background: var(--cobalt); color: #fff; padding: 30px max(20px, calc((100vw - 1240px) / 2)); }
 
+@media (min-width: 901px) { figure { align-self: start; position: sticky; top: 24px; } }
 @media (max-width: 900px) {
   .hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "intro" "pic" "panel"; gap: 18px; padding-block: 28px 36px; }
   figure { width: 100%; max-width: 600px; margin-inline: auto; }
@@ -118,3 +119,13 @@ input:focus::placeholder { opacity: .45; }
 .said { background: var(--cobalt); color: #fff; margin: 0 -24px 18px; padding: 14px 24px 16px; }
 .said p { font-weight: 600; font-size: 15px; }
 blockquote { margin: 4px 0 0; font-size: 19px; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
+#chat { margin-top: 4px; }
+.ask { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.ask .go { width: auto; min-height: 46px; margin: 0; padding: 0 20px; }
+.ideas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.ideas button { min-height: 44px; padding: 0 14px; font: 600 15px Figtree, sans-serif; color: var(--ink); background: var(--pink); border: 0; border-radius: 8px; cursor: pointer; }
+.ideas button:hover { background: #ff86bf; }
+.reply { margin-top: 14px; padding: 14px 24px; margin-inline: -24px; background: var(--cobalt); color: #fff; font-size: 18px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+.inside { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; margin: 18px 0 0; padding: 14px 0 0; border-top: 1px solid rgb(255 255 255 / .5); font-size: 15px; }
+.inside > * { padding: 0; margin: 0; font-size: 15px; font-weight: 400; }
+.inside dt { font-weight: 600; }

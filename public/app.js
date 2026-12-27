@@ -1,6 +1,7 @@
 import { knit, unravel, YARN, CAPACITY } from './codec.js';
 import { draw, readPicture, W, H } from './sweater.js';
 import * as brain from './brain.js';
+import { eat, pickHoles } from './moths.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('sweater'), view = canvas.getContext('2d');
@@ -19,20 +20,33 @@ function go(next) {
   [...$('steps').children].forEach((li, i) => { li.classList.toggle('on', i <= at); li.toggleAttribute('aria-current', i === at); });
 }
 
+// A look inside the agent's computer, reported by the computer itself.
+function inside({ disk, awakeMs }) {
+  const list = document.createElement('dl'), secs = Math.round(awakeMs / 1000);
+  const up = secs < 120 ? `${secs} ${secs === 1 ? 'second' : 'seconds'}` : secs < 7200 ? `${Math.round(secs / 60)} minutes` : `${Math.round(secs / 3600)} hours`;
+  list.className = 'inside';
+  for (const [k, v] of [['Your file on its disk', disk ? `${disk.file}, ${disk.bytes} bytes` : 'None'], ['Computer running for', up]]) {
+    const dt = document.createElement('dt'), dd = document.createElement('dd');
+    dt.textContent = k; dd.textContent = v; list.append(dt, dd);
+  }
+  return list;
+}
+
 function answer(slot, reply, note) {
   $('said').hidden = false;
   $('words').textContent = reply.lines.join('\n');
   const card = $('trio').children[slot];
-  card.querySelectorAll('p').forEach((p) => p.remove());
+  card.querySelectorAll('p, dl').forEach((p) => p.remove());
   for (const line of reply.lines) { const p = document.createElement('p'); p.textContent = line; card.append(p); }
   if (!note) return;
   const small = document.createElement('p'); small.className = 'note'; small.textContent = note; card.append(small);
+  if (reply.awakeMs !== undefined) card.append(inside(reply));
 }
 const source = (r) => ({ ai: 'Answered by the AI from its memory file.', memory: 'The AI is resting, so this is its memory file word for word.' })[r.by];
 const blank = [...$('trio').children].map((c) => c.querySelector('p').textContent);
 const clearAnswer = (slot) => {
   const card = $('trio').children[slot], p = document.createElement('p');
-  card.querySelectorAll('p').forEach((x) => x.remove());
+  card.querySelectorAll('p, dl').forEach((x) => x.remove());
   p.className = 'wait'; p.textContent = blank[slot]; card.append(p);
 };
 
@@ -99,23 +113,42 @@ $('wipe').addEventListener('click', async () => {
   go('remember');
 });
 
+// ---- moths ----
+let whole = null; // a copy of the picture from before the first bite
+const mend = () => { if (whole) picture.getContext('2d').drawImage(whole, 0, 0); whole = null; $('mend').hidden = true; $('moths').textContent = 'Send in the moths first'; };
+$('moths').addEventListener('click', async () => {
+  const buttons = [$('moths'), $('mend'), $('show')];
+  buttons.forEach((b) => { b.disabled = true; });
+  $('error').hidden = true;
+  if (!whole) { whole = document.createElement('canvas'); whole.width = W; whole.height = H; whole.getContext('2d').drawImage(picture, 0, 0); }
+  if (innerWidth <= 900) canvas.scrollIntoView({ block: 'center' });
+  await eat(picture, view, pickHoles(), calm.matches);
+  const now = readPicture(picture), eaten = readPicture(whole).filter((v, i) => v !== now[i]).length;
+  $('caption').textContent = `The moths ate ${eaten} of the stitches that hold your words.`;
+  $('moths').textContent = 'Send in more moths'; $('mend').hidden = false;
+  buttons.forEach((b) => { b.disabled = false; });
+});
+$('mend').addEventListener('click', () => { mend(); showPicture(); $('error').hidden = true; $('caption').textContent = 'Good as new, which was never very good.'; });
+
 async function readBack(image) {
   $('error').hidden = true;
   let read;
   try { read = unravel(readPicture(image)); } catch {
-    $('error').textContent = 'It can’t read that picture. Use the whole sweater picture you saved here, without cropping it.';
+    $('error').textContent = image === picture && whole
+      ? 'The moths ate too much, and it won’t guess. Mend the holes and try again.'
+      : 'It can’t read that picture. Use the whole sweater picture you saved here, without cropping it.';
     $('error').hidden = false;
     return;
   }
   const { text, repaired } = read;
   $('show').disabled = true;
   try {
-    if (image !== picture) { draw(picture, knit(text), text); showPicture(); }
+    if (image !== picture || whole) { whole = null; mend(); draw(picture, knit(text), text); showPicture(); }
     await brain.remember(text);
     const r = await brain.ask();
     answer(2, r, source(r));
     $('readout').textContent = repaired
-      ? `It read every word from the picture and repaired ${repaired} damaged ${repaired === 1 ? 'spot' : 'spots'} on the way.`
+      ? `It read every word, even with ${repaired} damaged ${repaired === 1 ? 'spot' : 'spots'}, and knitted the holes shut.`
       : 'It read every word straight from the picture.';
     $('caption').textContent = 'Read, stitch by stitch.';
     go('done');
@@ -153,7 +186,17 @@ document.querySelectorAll('[data-save]').forEach((b) => b.addEventListener('clic
   } catch { $('status').textContent = 'It wasn’t saved. Press and hold the sweater to save it instead.'; }
 }));
 
-$('again').addEventListener('click', () => { [0, 1, 2].forEach(clearAnswer); $('status').textContent = ''; $('caption').textContent = 'Tell it something new.'; go('knit'); $('f1').focus(); });
+$('chat').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const question = $('question').value.trim(), box = $('reply'), button = e.target.querySelector('.go');
+  if (!question) { $('question').focus(); return; }
+  button.disabled = true; box.hidden = false; box.textContent = 'Checking its sweater…';
+  try { box.textContent = await brain.chat(question); } catch { box.textContent = 'It didn’t answer. Wait a moment, then ask again.'; }
+  button.disabled = false;
+});
+document.querySelectorAll('.ideas button').forEach((b) => b.addEventListener('click', () => { $('question').value = b.textContent; $('chat').requestSubmit(); }));
+
+$('again').addEventListener('click', () => { mend(); $('question').value = ''; $('reply').hidden = true;  [0, 1, 2].forEach(clearAnswer); $('status').textContent = ''; $('caption').textContent = 'Tell it something new.'; go('knit'); $('f1').focus(); });
 
 function setLabels(on) {
   document.documentElement.classList.toggle('labels-on', on);
