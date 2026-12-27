@@ -4,15 +4,14 @@ An agent whose only memory is an ugly sweater. Tell it about yourself and it kni
 
 Built for [Fly.io Hack-mas 2026](https://fly.io/hackmas).
 
-## Status
+## What you can do
 
-| Part | State |
-|---|---|
-| Words to stitches and back | Working, tested |
-| Reading a saved or resized sweater picture | Working, tested |
-| Website | First version |
-| Real wipe on a Fly.io Sprite | Written, tested against a stand-in, not yet run on a Sprite |
-| AI through a Sprites connector | Written, tested against a stand-in, not yet run on a Sprite |
+1. **Knit:** tell it three things. Your words choose the colours and are hidden in the stitches.
+2. **Wipe:** reset its whole computer. It no longer knows you.
+3. **Send in the moths:** let them eat holes in the picture, if you dare.
+4. **Remember:** hand back the sweater. It reads you out of what is left and can answer questions with you in mind.
+
+After each step the page shows what is really on the agent's disk.
 
 Opened without the server, the page falls back to a preview that has no AI and keeps memory in the browser tab.
 
@@ -38,6 +37,15 @@ Known limits: a wipe resets the Sprite for everyone, so wipes take turns. Fly ma
 | JPEG 70%, half size | 100 of 100 |
 | JPEG 50%, 800 px wide | 100 of 100 |
 
+Moths were also sent at 100 sweaters. Each visit eats six holes.
+
+| Visits | Word stitches eaten, on average | Read back perfectly | Refused | Misread |
+|---|---|---|---|---|
+| 1 to 5 | 19 to 98 | 100 of 100 | 0 | 0 |
+| 6 | 117 | 96 of 100 | 4 | 0 |
+| 7 | 135 | 79 of 100 | 21 | 0 |
+| 8 | 154 | 51 of 100 | 49 | 0 |
+
 Cropped pictures and photos of a screen are not supported.
 
 ## Run it
@@ -54,6 +62,7 @@ npm run proof     # the table above, needs Python, Playwright and Chrome
 - `public/codec.js`: words to yarn colours and back, with Reed-Solomon repair
 - `public/sweater.js`: draws the sweater and reads a picture of one
 - `public/style-of.js`: picks each sweater's colours, picture and name from the words
+- `public/moths.js`: eats the holes
 - `public/brain.js`: connects the page to the agent, or runs the preview
 - `server/`: the agent, its wipe and its AI connection
 - `test/`, `scripts/`: tests and the proof run
