@@ -3,6 +3,15 @@ import json, subprocess, sys, time
 from playwright.sync_api import sync_playwright
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8099', '-d', 'public'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(1)
+MOTHS = """async () => {
+  const { knit, unravel } = await import('./codec.js'); const { draw, readPicture } = await import('./sweater.js'); const { pickHoles, bite } = await import('./moths.js');
+  let s = 11; const rnd = () => (s = (s * 48271) % 2147483647) / 2147483647; const out = [];
+  for (let v = 1; v <= 8; v++) out.push({ visits: v, perfect: 0, wrong: 0, refused: 0, eaten: 0 });
+  for (let n = 0; n < 100; n++) {
+    const t = `Call me: P${n}\\nI love: thing number ${n}\\nNever forget: ${'z'.repeat(n)}`, k = knit(t), c = document.createElement('canvas'); draw(c, k, t);
+    for (const o of out) { pickHoles(rnd).forEach((h) => bite(c, h)); const r = readPicture(c); o.eaten += r.filter((x, i) => x !== k[i]).length / 100;
+      try { unravel(r).text === t ? o.perfect++ : o.wrong++; } catch { o.refused++; } }
+  } return out; }"""
 PROOF = """async () => {
   const { knit, unravel } = await import('./codec.js'); const { draw, readPicture } = await import('./sweater.js');
   const bank = ['Ada','soup','night trains','Ọlá','東京','🍜','never call before 9am','my sister Zoë','blue','running','49','jazz & rain','école','кот','allergic to small talk'];
@@ -31,11 +40,11 @@ try:
       t = time.time()
       pg.click('#tell .go'); assert 'at least one' in pg.inner_text('#status')
       pg.fill('#f1', 'Kemi'); pg.click('#tell .go'); pg.wait_for_selector('#wipe')
-      pg.click('#wipe'); pg.click('#show'); pg.wait_for_selector('#again')
+      pg.click('#wipe'); pg.click('#moths'); pg.wait_for_function("!document.getElementById('moths').disabled"); pg.click('#show'); pg.wait_for_selector('#again')
       ans = pg.locator('#trio article').all_inner_texts()
       wide = pg.evaluate('document.documentElement.scrollWidth')
       small = pg.evaluate("[...document.querySelectorAll('button,a,input:not([type=file])')].filter(e=>e.offsetParent&&e.getBoundingClientRect().height<43.5).map(e=>e.textContent||e.id)")
       print(w, 'overflow' if wide > w else 'fits', 'errors', errs, 'small', small, f'{time.time()-t:.1f}s'); print(ans)
       pg.evaluate('scrollTo(0,0)'); pg.wait_for_timeout(500); pg.screenshot(path=f'/tmp/d{w}.png', full_page=True)
-    if '--proof' in sys.argv: print(json.dumps(pg.evaluate(PROOF), indent=1))
+    if '--proof' in sys.argv: print(json.dumps(pg.evaluate(PROOF), indent=1)); print(*pg.evaluate(MOTHS), sep='\n')
 finally: srv.kill()
