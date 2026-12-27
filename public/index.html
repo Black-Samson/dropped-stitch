@@ -36,7 +36,7 @@
       <li>Knit</li><li>Wipe</li><li>Remember</li>
     </ol>
 
-    <div class="said" id="said" hidden><p>What it knows about you now</p><blockquote id="words"></blockquote></div>
+    <div class="said" id="said" hidden><p>What it knows about you now</p><blockquote id="words"></blockquote><button class="hear" data-hear="said" type="button" hidden>Hear the sweater say it</button></div>
 
     <form id="tell" data-stage="knit">
       <h2>Tell it three things</h2>
@@ -76,7 +76,7 @@
         <label for="question">Ask it anything</label>
         <div class="ask"><input id="question" maxlength="200" autocomplete="off" placeholder="Plan my evening"><button class="go" type="submit">Ask</button></div>
         <p class="ideas"><button type="button">Plan my evening</button><button type="button">Pick a gift for me</button><button type="button">Write my bio</button></p>
-        <p class="reply" id="reply" role="status" hidden></p>
+        <div class="reply" id="answer" hidden><p id="reply" role="status"></p><button class="hear" data-hear="reply" type="button" hidden>Hear the sweater say it</button></div>
       </form>
       <button class="plain" data-save type="button">Save the sweater picture</button>
       <button class="plain" id="again" type="button">Start over</button>

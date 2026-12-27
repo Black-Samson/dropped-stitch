@@ -13,6 +13,8 @@ Built for [Fly.io Hack-mas 2026](https://fly.io/hackmas) by Black-Samson, with a
 3. **Send in the moths:** let them eat holes in the picture, if you dare.
 4. **Remember:** hand back the sweater. It reads you out of what is left and can answer questions with you in mind.
 
+It can also say its answers out loud.
+
 After each step the page shows what is really on the agent's disk.
 
 Opened without the server, the page falls back to a preview that has no AI and keeps memory in the browser tab.
@@ -23,7 +25,7 @@ Opened without the server, the page falls back to a preview that has no AI and k
 2. A wipe restores the Sprite to its clean checkpoint, saved before anyone visited. The computer restarts without the file.
 3. The visitor still holds the sweater picture. The page reads the words out of it and hands them back.
 
-The AI is reached through a Sprites connector, so its key never enters the Sprite. If the AI is busy, the agent reads out its memory file and says so.
+The AI is reached through a Sprites connector, so its key never enters the Sprite. If the AI is busy, the agent reads out its memory file and says so. Its voice comes from Deepgram through a second connector. Without that connector, the voice buttons don't appear.
 
 Known limits: a wipe resets the Sprite for everyone, so wipes take turns. Fly may keep automatic checkpoints for a while, so this is a reset, not certified data deletion.
 
@@ -68,7 +70,7 @@ npm run proof     # the table above, needs Python, Playwright and Chrome
 - `public/style-of.js`: picks each sweater's colours, picture and name from the words
 - `public/moths.js`: eats the holes
 - `public/brain.js`: connects the page to the agent, or runs the preview
-- `server/`: the agent, its wipe and its AI connection
+- `server/`: the agent, its wipe, its AI connection and its voice
 - `test/`, `scripts/`: tests and the proof run
 
 Fonts: Chango and Figtree, both under the SIL Open Font License.

@@ -33,6 +33,7 @@ function inside({ disk, awakeMs }) {
 }
 
 function answer(slot, reply, note) {
+  hush();
   $('said').hidden = false;
   $('words').textContent = reply.lines.join('\n');
   const card = $('trio').children[slot];
@@ -113,6 +114,27 @@ $('wipe').addEventListener('click', async () => {
   go('remember');
 });
 
+// ---- voice ----
+let sound = null, playing = null;
+function hush() {
+  if (playing) { playing.onended = null; playing.stop(); playing = null; }
+  canvas.classList.remove('talking');
+  document.querySelectorAll('[data-hear]').forEach((b) => { b.disabled = false; b.textContent = 'Hear the sweater say it'; });
+}
+document.querySelectorAll('[data-hear]').forEach((b) => b.addEventListener('click', async () => {
+  if (playing) { hush(); return; }
+  sound ??= new (window.AudioContext || window.webkitAudioContext)();
+  sound.resume(); // phones only allow sound that starts from a tap
+  b.disabled = true; b.textContent = 'Clearing its throat…';
+  try {
+    const clip = await sound.decodeAudioData(await brain.speak(b.dataset.hear));
+    if (!b.disabled) return; // it was told to hush while we waited
+    playing = sound.createBufferSource(); playing.buffer = clip; playing.connect(sound.destination);
+    playing.onended = hush; playing.start();
+    canvas.classList.add('talking'); b.disabled = false; b.textContent = 'Stop';
+  } catch { hush(); b.textContent = 'It lost its voice. Try again'; }
+}));
+
 // ---- moths ----
 let whole = null; // a copy of the picture from before the first bite
 const mend = () => { if (whole) picture.getContext('2d').drawImage(whole, 0, 0); whole = null; $('mend').hidden = true; $('moths').textContent = 'Send in the moths first'; };
@@ -188,15 +210,16 @@ document.querySelectorAll('[data-save]').forEach((b) => b.addEventListener('clic
 
 $('chat').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const question = $('question').value.trim(), box = $('reply'), button = e.target.querySelector('.go');
+  const question = $('question').value.trim(), box = $('reply'), button = e.target.querySelector('.go'), hear = document.querySelector('[data-hear=reply]');
   if (!question) { $('question').focus(); return; }
-  button.disabled = true; box.hidden = false; box.textContent = 'Checking its sweater…';
-  try { box.textContent = await brain.chat(question); } catch { box.textContent = 'It didn’t answer. Wait a moment, then ask again.'; }
+  hush(); hear.hidden = true;
+  button.disabled = true; $('answer').hidden = false; box.textContent = 'Checking its sweater…';
+  try { box.textContent = await brain.chat(question); hear.hidden = !(await brain.voice); } catch { box.textContent = 'It didn’t answer. Wait a moment, then ask again.'; }
   button.disabled = false;
 });
 document.querySelectorAll('.ideas button').forEach((b) => b.addEventListener('click', () => { $('question').value = b.textContent; $('chat').requestSubmit(); }));
 
-$('again').addEventListener('click', () => { mend(); $('question').value = ''; $('reply').hidden = true;  [0, 1, 2].forEach(clearAnswer); $('status').textContent = ''; $('caption').textContent = 'Tell it something new.'; go('knit'); $('f1').focus(); });
+$('again').addEventListener('click', () => { mend(); $('question').value = ''; $('answer').hidden = true;  [0, 1, 2].forEach(clearAnswer); $('status').textContent = ''; $('caption').textContent = 'Tell it something new.'; go('knit'); $('f1').focus(); });
 
 function setLabels(on) {
   document.documentElement.classList.toggle('labels-on', on);
@@ -228,6 +251,11 @@ brain.live.then((on) => {
   $('labels').hidden = false; setLabels(true);
   $('stage-name').textContent = 'This is the design preview';
   $('stage-note').textContent = 'The knitting and reading are real. There is no AI here, and the wipe only clears this browser tab.';
+});
+
+brain.voice.then((on) => {
+  if (on) $('stage-note').textContent = 'Its whole computer goes back to a clean copy. Your words also pass through an AI service when it answers you, and a voice service if you ask to hear it.';
+  document.querySelector('[data-hear=said]').hidden = !on;
 });
 
 const hot = window.claude?.hot; // keeps typed answers when a new preview is published

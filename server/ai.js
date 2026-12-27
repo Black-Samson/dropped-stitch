@@ -35,14 +35,20 @@ async function geminiModel(base) {
   throw new Error('no usable Gemini model found');
 }
 
-async function connector() {
-  if (found) return found;
+/** Every connector address this Sprite is allowed to use. */
+export async function addresses() {
   const all = [];
   (function walk(v) { // the list may nest connectors by provider
     if (!v || typeof v !== 'object') return;
     if (typeof v.gateway_base_url === 'string') all.push(v.gateway_base_url.replace(/\/$/, ''));
     Object.values(v).forEach(walk);
   })(await connections());
+  return all;
+}
+
+async function connector() {
+  if (found) return found;
+  const all = await addresses();
   const gemini = all.find((u) => u.includes('gemini')), router = all.find((u) => u.includes('openrouter'));
   if (gemini) found = { kind: 'gemini', ...(await geminiModel(gemini)) };
   else if (router) found = { kind: 'openrouter', root: router, model: process.env.AI_MODEL || 'openrouter/free' };

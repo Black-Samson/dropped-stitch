@@ -20,11 +20,12 @@ test('remember, wipe, forget, remember again', async (t) => {
   await writeFile(path.join(dir, 'sprite-env'), `#!/bin/sh\necho "$@" > ${dir}/called\n(sleep 0.3; rm -rf ${memory}; kill $(cat ${dir}/pid)) >/dev/null 2>&1 &\necho internal_error >&2; exit 1\n`);
   await chmod(path.join(dir, 'sprite-env'), 0o755);
   await writeFile(path.join(dir, 'clean-id'), 'clean-1\n');
-  let aiUp = true, seen = null;
+  let aiUp = true, seen = null, heard = null;
   const gate = http.createServer(async (q, r) => {
-    if (q.url === '/list') return r.end(JSON.stringify({ connections: [{ provider: 'gemini', gateway_base_url: `http://127.0.0.1:18081/v1/gateway/gemini/c1` }] }));
+    if (q.url === '/list') return r.end(JSON.stringify({ connections: [{ provider: 'gemini', gateway_base_url: `http://127.0.0.1:18081/v1/gateway/gemini/c1` }, { provider: 'deepgram', gateway_base_url: 'http://127.0.0.1:18081/v1/gateway/deepgram/d1' }] }));
     if (q.url.includes('/v1beta/models?')) return r.end(JSON.stringify({ models: ['gemini-2.5-flash-lite', 'gemini-3.5-flash-lite', 'gemini-9-pro'].map((n) => ({ name: `models/${n}`, supportedGenerationMethods: ['generateContent'] })) }));
     let s = ''; for await (const c of q) s += c;
+    if (q.url.includes('/deepgram/')) { heard = { url: q.url, body: s, headers: q.headers }; return r.end(Buffer.from('mp3 bytes')); }
     seen = { url: q.url, headers: q.headers, body: s };
     r.statusCode = aiUp ? 200 : 429;
     r.end(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'You are Ada and you love soup!' }] } }] }));
@@ -47,6 +48,13 @@ test('remember, wipe, forget, remember again', async (t) => {
   assert.equal(a.disk.bytes, 25);
   const c = await post('chat', { id, question: 'Plan my evening' });
   assert.equal(c.by, 'ai'); assert.match(seen.body, /I love: soup/); assert.match(seen.body, /Plan my evening/);
+  const say = (d) => fetch(`${site}/api/speak`, { method: 'POST', body: JSON.stringify(d) });
+  const clip = await say({ id, kind: 'reply', text: 'read my own advert' });
+  assert.equal(clip.headers.get('content-type'), 'audio/mpeg'); assert.equal(await clip.text(), 'mp3 bytes');
+  assert.match(heard.url, /v1\/speak\?model=aura/); assert.equal(heard.body, JSON.stringify({ text: c.text }));
+  assert.equal(heard.headers.authorization, undefined);
+  assert.equal((await say({ id: randomUUID(), kind: 'said' })).status, 404);
+  assert.equal((await brain()).voice, true);
   assert.equal((await post('chat', { id: randomUUID(), question: 'hi' })).by, 'no memory');
   assert.equal((await post('chat', { id, question: 'x'.repeat(201) })).status, 400);
   assert.equal((await post('ask', { id: randomUUID() })).knows, false, 'visitors cannot see each other');

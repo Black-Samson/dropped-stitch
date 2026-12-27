@@ -94,7 +94,7 @@ dt { font-weight: 800; font-size: 19px; }
 dd { margin: 8px 0 0; }
 footer { background: var(--cobalt); color: #fff; padding: 30px max(20px, calc((100vw - 1240px) / 2)); }
 
-@media (min-width: 901px) { figure { align-self: start; position: sticky; top: 24px; } }
+@media (min-width: 901px) { .hero figure { align-self: start; position: sticky; top: 24px; } }
 @media (max-width: 900px) {
   .hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "intro" "pic" "panel"; gap: 18px; padding-block: 28px 36px; }
   figure { width: 100%; max-width: 600px; margin-inline: auto; }
@@ -117,7 +117,7 @@ footer { background: var(--cobalt); color: #fff; padding: 30px max(20px, calc((1
 ::placeholder { color: #75688c; opacity: 1; font-style: italic; }
 input:focus::placeholder { opacity: .45; }
 .said { background: var(--cobalt); color: #fff; margin: 0 -24px 18px; padding: 14px 24px 16px; }
-.said p { font-weight: 600; font-size: 15px; }
+.said > p { font-weight: 600; font-size: 15px; }
 blockquote { margin: 4px 0 0; font-size: 19px; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
 #chat { margin-top: 4px; }
 .ask { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
@@ -129,3 +129,8 @@ blockquote { margin: 4px 0 0; font-size: 19px; line-height: 1.4; white-space: pr
 .inside { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; margin: 18px 0 0; padding: 14px 0 0; border-top: 1px solid rgb(255 255 255 / .5); font-size: 15px; }
 .inside > * { padding: 0; margin: 0; font-size: 15px; font-weight: 400; }
 .inside dt { font-weight: 600; }
+.hear { min-height: 44px; margin-top: 12px; padding: 0 16px; font: 600 16px Figtree, sans-serif; color: var(--ink); background: var(--yellow); border: 0; border-radius: 8px; cursor: pointer; }
+.hear:hover { background: #ffd95c; }
+.hear:disabled { opacity: .75; cursor: default; }
+@keyframes talk { 0%, 100% { transform: none; } 30% { transform: translateY(-5px) rotate(-.7deg); } 70% { transform: translateY(2px) scaleY(.985) rotate(.7deg); } }
+.talking { animation: talk .42s ease-in-out infinite; }

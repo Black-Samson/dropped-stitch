@@ -18,7 +18,9 @@ async function patient(path, data) {
     try { return await call(path, data); } catch (e) { if ((e.ours && e.status < 500) || i >= 20) throw e; await wait(1000); }
   }
 }
-export const live = call('brain').then((b) => typeof b.boot === 'string', () => false);
+const first = call('brain').catch(() => ({}));
+export const live = first.then((b) => typeof b.boot === 'string');
+export const voice = first.then((b) => b.voice === true);
 
 export async function remember(text) { if (await live) await patient('remember', { id, text }); else memory = text; }
 
@@ -30,6 +32,13 @@ export async function ask() {
 export async function chat(question) {
   if (await live) return (await patient('chat', { id, question })).text;
   return 'There is no AI in this design preview. On the live site I would answer that from your sweater.';
+}
+
+/** The agent's own words as sound. `kind` is "said" or "reply". */
+export async function speak(kind) {
+  const res = await fetch('api/speak', { method: 'POST', body: JSON.stringify({ id, kind }), signal: AbortSignal.timeout(20000) });
+  if (!res.ok) throw new Error('no voice');
+  return res.arrayBuffer();
 }
 
 /** Wipes the agent. Returns how long the restart took, or null in the preview. */
