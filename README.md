@@ -19,7 +19,7 @@ Opened without the server, the page falls back to a preview that has no AI and k
 ## How the wipe works
 
 1. Memory is one small file per visitor on the Sprite's disk.
-2. A wipe restores the Sprite to its `clean-brain` checkpoint, saved before anyone visited. The computer restarts without the file.
+2. A wipe restores the Sprite to its clean checkpoint, saved before anyone visited. The computer restarts without the file.
 3. The visitor still holds the sweater picture. The page reads the words out of it and hands them back.
 
 The AI is reached through a Sprites connector, so its key never enters the Sprite. If the AI is busy, the agent reads out its memory file and says so.
@@ -44,6 +44,7 @@ Cropped pictures and photos of a screen are not supported.
 
 ```
 npm start         # opens on port 8080
+bash scripts/deploy.sh   # sends the last commit to your Sprite, needs the fly tool
 npm test          # stitch and agent tests, needs Node 20 or later
 npm run proof     # the table above, needs Python, Playwright and Chrome
 ```

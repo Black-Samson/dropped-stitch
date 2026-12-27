@@ -1,26 +1,22 @@
-// Asks the Sprite to restore itself to the checkpoint named "clean-brain".
-import http from 'node:http';
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
+// Asks the Sprite to restore itself to its clean copy.
+// scripts/deploy.sh writes the copy's name to "clean-id" just before making it,
+// so the name is still there after every wipe.
+import { spawn } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 
-const SOCK = process.env.SPRITE_SOCK || '/.sprite/api.sock';
-const run = promisify(execFile);
-
-const checkpoints = () => new Promise((ok, no) => {
-  const req = http.get({ socketPath: SOCK, path: '/v1/checkpoints', headers: { host: 'sprite' }, timeout: 8000 }, (res) => {
-    let s = '';
-    res.on('data', (d) => { s += d; });
-    res.on('end', () => {
-      try { const j = JSON.parse(s); ok(Array.isArray(j) ? j : j.checkpoints || []); } catch { no(new Error('could not read the checkpoint list')); }
-    });
-  });
-  req.on('timeout', () => req.destroy(new Error('checkpoint list timed out')));
-  req.on('error', no);
-});
+const ID_FILE = process.env.CLEAN_ID_FILE || fileURLToPath(new URL('../clean-id', import.meta.url));
 
 export async function wipeComputer() {
-  const clean = (await checkpoints()).filter((c) => c.comment === 'clean-brain')
-    .sort((a, b) => String(a.create_time).localeCompare(String(b.create_time))).pop();
-  if (!clean || !/^v[\w.]+$/.test(clean.id)) throw new Error('no clean-brain checkpoint');
-  await run('sprite-env', ['checkpoints', 'restore', clean.id], { timeout: 15000 });
+  const id = (await readFile(ID_FILE, 'utf8').catch(() => '')).trim();
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(id)) throw new Error('no clean copy has been saved yet');
+  await new Promise((ok, no) => {
+    const child = spawn('sprite-env', ['checkpoint', 'restore', id], { detached: true, stdio: ['ignore', 'ignore', 'pipe'] });
+    let said = '';
+    child.stderr.on('data', (d) => { said += d; });
+    child.on('error', no);
+    child.on('exit', (code) => (code ? no(new Error(`restore refused: ${said.trim().slice(0, 300)}`)) : ok()));
+    // The command can outlive this program, so no quick refusal means it began.
+    setTimeout(ok, 4000).unref();
+  });
 }
