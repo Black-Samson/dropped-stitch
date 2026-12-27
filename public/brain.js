@@ -28,19 +28,21 @@ export async function ask() {
 /** Wipes the agent. Returns how long the restart took, or null in the preview. */
 export async function wipe(say = () => {}) {
   if (!(await live)) { memory = null; return null; }
-  let started;
-  for (let i = 0; !started; i++) {
-    try { started = await call('wipe', {}); } catch (e) {
-      if (e.status !== 429 || i > 8) throw e;
-      say('Its computer just restarted for someone else. Yours is next.');
-      await wait(Math.min(e.retryMs || 3000, 15000));
+  const before = (await patient('brain')).boot;
+  for (let i = 0; ; i++) {
+    try { await call('wipe', {}); break; } catch (e) {
+      if (e.status === 429 && i <= 8) {
+        say('Its computer just restarted for someone else. Yours is next.');
+        await wait(Math.min(e.retryMs || 3000, 15000));
+      } else if (e.refused) throw e;
+      else break; // the reset can cut the line before the reply arrives
     }
   }
   say('Restarting its computer…');
   const t = performance.now();
   while (performance.now() - t < 90000) {
     await wait(500);
-    try { if ((await call('brain')).boot !== started.boot) return performance.now() - t; } catch { /* still restarting */ }
+    try { if ((await call('brain')).boot !== before) return performance.now() - t; } catch { /* still restarting */ }
   }
   throw new Error('no restart');
 }

@@ -64,7 +64,7 @@ const routes = {
     if (wiping) throw fail(429, 'A wipe is already running', { retryMs: 3000 });
     if (wait > 0) throw fail(429, 'It just woke up', { retryMs: wait });
     wiping = true;
-    try { await wipeComputer(); } catch (e) { wiping = false; console.error('wipe failed:', e.message); throw fail(503, 'The wipe did not start'); }
+    try { await wipeComputer(); } catch (e) { wiping = false; console.error('wipe failed:', e.message); throw fail(503, 'The wipe did not start', { refused: true }); }
     setTimeout(() => { wiping = false; }, 60000).unref(); // if the restart never came
     return { started: true, boot: BOOT };
   },
